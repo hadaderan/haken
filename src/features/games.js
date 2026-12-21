@@ -13,7 +13,7 @@ export function createGames(app) {
   // Reading Mini-Games Engine (Opposites, Gender, Word-to-Picture)
   let activeGameMode = "opposites";
 
-  let gameIndexByMode = { opposites: 0, gender: 0, wordpic: 0 };
+  let gameIndexByMode = { opposites: 0, gender: 0, wordpic: 0, hiriq: 0 };
 
   let gameSessionStars = 0;
 
@@ -76,10 +76,10 @@ export function createGames(app) {
     });
   }
 
-  document.querySelectorAll(".game-mode-btn").forEach((btn) => {
+  document.querySelectorAll("[data-game-mode]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activeGameMode = btn.dataset.gameMode;
-      document.querySelectorAll(".game-mode-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll("[data-game-mode]").forEach((b) => b.classList.toggle("active", b === btn));
       renderReadingGame();
     });
   });

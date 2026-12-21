@@ -12,7 +12,7 @@ const SOURCES = ["content.example", "content"];
 const load = async (rel) => (await import(pathToFileURL(path(rel)).href)).default;
 
 // Game modes the UI offers (index.html data-game-mode). "flash" is generated, not content.
-const READING_GAME_MODES = ["opposites", "gender", "wordpic"];
+const READING_GAME_MODES = ["opposites", "gender", "wordpic", "hiriq"];
 
 const isStr = (v) => typeof v === "string";
 const nonEmptyStr = (v) => isStr(v) && v.trim().length > 0;

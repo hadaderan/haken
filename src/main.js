@@ -15,6 +15,7 @@ import { createWorkspace } from "./features/family/workspace.js";
 import { createFeedback } from "./features/feedback.js";
 import { createGames } from "./features/games.js";
 import { createInstall } from "./features/install.js";
+import { createMath } from "./features/math.js";
 import { createRewards } from "./features/rewards.js";
 import { createSettings } from "./features/settings.js";
 import { createShell } from "./features/shell.js";
@@ -372,6 +373,7 @@ const { renderFamilyMembers } = createSharing({
 initNav();
 initModals();
 onTabShown("games", () => renderReadingGame());
+onTabShown("math", () => renderMathPractice());
 
 createSettings({
   getActiveChild,
@@ -401,6 +403,13 @@ const { renderStoriesTab } = createStories({
 
 const { renderReadingGame } = createGames({
   getActiveMission,
+});
+
+const { renderMathPractice } = createMath({
+  getActiveChild,
+  getActiveMission,
+  here,
+  run,
 });
 
 // ---------- English lessons: letters + very simple words, each lesson = a few small games ----------

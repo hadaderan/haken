@@ -2,7 +2,7 @@
 // Always tries the network first, so a new version shows up right away; falls back to the last
 // saved copy only when offline. Firebase's own /__/ URLs (sign-in, SDK) and other sites
 // (Google sign-in, Firestore, fonts) are never touched.
-const CACHE = "haken-v9";
+const CACHE = "haken-v10";
 // Every module of src/ is listed (tests/invariants/site-files.test.js checks it): an installed app
 // must open offline with all of them.
 const CORE = [
@@ -39,6 +39,7 @@ const CORE = [
   "/src/features/flash.js",
   "/src/features/games.js",
   "/src/features/install.js",
+  "/src/features/math.js",
   "/src/features/rewards.js",
   "/src/features/settings.js",
   "/src/features/shell.js",

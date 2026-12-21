@@ -7,20 +7,20 @@ import { renderHandDrawnStickerSvg, resolveMedium } from "../../src/stickers/ren
 const MEDIUMS = ["watercolor", "pencil"];
 const RARITIES = ["normal", "silver", "gold"];
 
-function everySticker() {
+function everySticker(limit = STICKER_CATALOG.length) {
   let all = "";
-  for (let i = 0; i < STICKER_CATALOG.length; i++)
+  for (let i = 0; i < limit; i++)
     for (const m of MEDIUMS) for (const r of RARITIES) for (const locked of [false, true]) all += renderHandDrawnStickerSvg(i, m, r, locked);
   return all;
 }
 
-// Characterization: the exact markup of every sticker, recorded when the renderer moved out of app.js
-// (docs/architecture.md, step S2). A change here changes every family's album: update the hash on purpose.
+// Characterization: the exact markup of the original 16 stickers, recorded when the renderer moved out
+// of app.js (docs/architecture.md, step S2). Adding new stickers at the end must never alter them.
 test("sticker markup is unchanged (characterization)", () => {
-  const all = everySticker();
-  assert.equal(STICKER_CATALOG.length, 16);
-  assert.equal(all.length, 365132);
-  assert.equal(createHash("sha256").update(all).digest("hex"), "4f51443daff3ee017d5a1cbf7afc65d12ecba871928e7494a171bc8ab6b7ae66");
+  const original = everySticker(16);
+  assert.equal(STICKER_CATALOG.length, 116);
+  assert.equal(original.length, 365132);
+  assert.equal(createHash("sha256").update(original).digest("hex"), "4f51443daff3ee017d5a1cbf7afc65d12ecba871928e7494a171bc8ab6b7ae66");
 });
 
 test("every sticker is one self-contained SVG with nothing executable in it", () => {

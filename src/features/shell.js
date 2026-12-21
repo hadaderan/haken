@@ -32,14 +32,20 @@ export function createShell(app) {
       el.textContent = child.name;
     });
 
-    // Show/hide reading-specific tabs & panels
+    // Show/hide reading-specific & math-specific tabs & panels
     const storiesTabBtn = document.getElementById("stories-tab-btn");
     const gamesTabBtn = document.getElementById("games-tab-btn");
+    const mathTabBtn = document.getElementById("math-tab-btn");
     const hardWordsPanel = document.getElementById("hard-words-panel");
+    const isMath = mission.type === "math";
     storiesTabBtn.hidden = !meta.hasStories;
     gamesTabBtn.hidden = !meta.hasStories;
+    if (mathTabBtn) mathTabBtn.hidden = !isMath;
     hardWordsPanel.hidden = !meta.hasStories;
-    if (!meta.hasStories && (storiesTabBtn.classList.contains("active") || gamesTabBtn.classList.contains("active"))) {
+    if (
+      (!meta.hasStories && (storiesTabBtn.classList.contains("active") || gamesTabBtn.classList.contains("active"))) ||
+      (!isMath && mathTabBtn && mathTabBtn.classList.contains("active"))
+    ) {
       switchTab("stickers");
     }
 

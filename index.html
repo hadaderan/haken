@@ -275,6 +275,9 @@
       <button class="tab-btn" id="games-tab-btn" data-tab="games" role="tab" aria-selected="false" type="button">
         🎮 משחקי קריאה
       </button>
+      <button class="tab-btn" id="math-tab-btn" data-tab="math" role="tab" aria-selected="false" type="button" hidden>
+        🔢 תרגול חשבון
+      </button>
       <button class="tab-btn" data-tab="rewards" role="tab" aria-selected="false" type="button">
         🎁 קופת פרסים
       </button>
@@ -318,6 +321,12 @@
           <button id="add-story-btn" class="pill-btn primary-pill" type="button">+ הוספת סיפור חדש</button>
         </div>
 
+        <div class="filter-group" role="group" aria-label="סינון לפי ניקוד" style="margin-bottom: 14px;">
+          <button type="button" class="story-track-btn filter-btn active" data-story-track="all">הכול</button>
+          <button type="button" class="story-track-btn filter-btn" data-story-track="kps">קמץ-פתח-שווא</button>
+          <button type="button" class="story-track-btn filter-btn" data-story-track="hiriq">💧 אתגר חיריק</button>
+        </div>
+
         <div id="stories-grid" class="stories-grid"></div>
       </section>
 
@@ -335,10 +344,32 @@
           <button type="button" class="game-mode-btn active" data-game-mode="opposites">🔄 משחק ההפכים</button>
           <button type="button" class="game-mode-btn" data-game-mode="gender">👧👦 זכר ונקבה</button>
           <button type="button" class="game-mode-btn" data-game-mode="wordpic">🖼️ מילה לתמונה (קמץ-פתח)</button>
+          <button type="button" class="game-mode-btn" data-game-mode="hiriq">💧 אתגר חיריק</button>
           <button type="button" class="game-mode-btn" data-game-mode="flash">✨ אות קופצת</button>
         </div>
 
         <div id="game-stage" class="game-stage"></div>
+      </section>
+
+      <!-- TAB: MATH PRACTICE (Math missions — Grade 1 syllabus) -->
+      <section id="tab-math" class="tab-panel" role="tabpanel" hidden>
+        <div class="panel-toolbar">
+          <div>
+            <h2>תרגול חשבון לכיתה א׳</h2>
+            <p class="panel-desc">5 תשובות נכונות בסשן מתקדמות אוטומטית למדבקה הבאה במבצע החשבון!</p>
+          </div>
+          <div class="game-score-pill">⭐ התקדמות סשן: <strong id="math-session-score">0/5</strong></div>
+        </div>
+
+        <div class="game-mode-bar" role="tablist" aria-label="בחירת נושא בחשבון">
+          <button type="button" class="math-mode-btn game-mode-btn active" data-math-mode="add10">➕ חיבור/חיסור עד 10</button>
+          <button type="button" class="math-mode-btn game-mode-btn" data-math-mode="skip2">🐸 קפיצות של 2</button>
+          <button type="button" class="math-mode-btn game-mode-btn" data-math-mode="skip35">🦘 קפיצות 3 / 5 / 10</button>
+          <button type="button" class="math-mode-btn game-mode-btn" data-math-mode="missing">❓ מספר חסר</button>
+          <button type="button" class="math-mode-btn game-mode-btn" data-math-mode="groups">⭐ קבוצות שוות</button>
+        </div>
+
+        <div id="math-stage" class="game-stage"></div>
       </section>
 
       <!-- TAB 2: REWARDS BANK -->

@@ -32,6 +32,16 @@ export function createStories(app) {
 
   let readerFontRem = 2.05;
 
+  let activeStoryTrack = "all";
+
+  document.querySelectorAll(".story-track-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      activeStoryTrack = btn.dataset.storyTrack || "all";
+      document.querySelectorAll(".story-track-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      renderStoriesTab();
+    });
+  });
+
   function isWordMarkedHard(cleanWord) {
     const mission = getActiveMission();
     return (mission.difficultWords || []).some((w) => w.word === cleanWord && !w.mastered);
@@ -61,7 +71,18 @@ export function createStories(app) {
       return;
     }
 
-    const sortedStories = stories.slice().sort((a, b) => (a.difficulty || 1) - (b.difficulty || 1));
+    const filtered = stories.filter((s) => {
+      const isHiriq = Boolean(s.level && s.level.includes("חיריק"));
+      if (activeStoryTrack === "hiriq") return isHiriq;
+      if (activeStoryTrack === "kps") return !isHiriq;
+      return true;
+    });
+    if (filtered.length === 0) {
+      setHtml(grid, html`<div class="empty-state" style="grid-column: 1 / -1;">אין עדיין סיפורים במסלול הזה.</div>`);
+      return;
+    }
+
+    const sortedStories = filtered.slice().sort((a, b) => (a.difficulty || 1) - (b.difficulty || 1));
 
     setHtml(grid, html`${sortedStories
       .map((story) => {
