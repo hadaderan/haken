@@ -1,0 +1,12 @@
+{
+  "name": "family-missions-hub",
+  "private": true,
+  "description": "Static site, no build step. This file exists only to run the zero-dependency tests: npm test",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"tests/**/*.test.js\""
+  }
+}

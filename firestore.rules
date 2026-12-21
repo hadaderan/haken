@@ -1,0 +1,182 @@
+rules_version = '2';
+
+// מבנה הנתונים (גרסה 3): ראו docs/data-model.md
+//   families/{familyId}                                   הורים, הזמנה ורשימת הילדים
+//   families/{familyId}/children/{childId}                ילד/ה אחד/ת ורשימת המבצעים
+//   families/{familyId}/children/{childId}/missions/{id}  אלבום אחד: הגדרות והתקדמות
+//   families/{familyId}/legacy/v2                         עותק המסמך הישן (נכתב פעם אחת בשדרוג)
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // סביבת משפחה מבודדת: גישה אך ורק להורים מחוברים (אימייל מאומת) שהאימייל שלהם רשום במשפחה
+    match /families/{familyId} {
+      function signedInVerified() {
+        return request.auth != null
+          && request.auth.token.email is string
+          && request.auth.token.email_verified == true;
+      }
+
+      function myEmail() {
+        return request.auth.token.email.lower();
+      }
+
+      function familyPath() {
+        return /databases/$(database)/documents/families/$(familyId);
+      }
+
+      function isMember() {
+        return signedInVerified() && myEmail() in resource.data.memberEmails;
+      }
+
+      // צורה וגודל בסיסיים לכל מסמך משפחה שנכתב
+      function validShape(d) {
+        return d.memberEmails is list
+          && d.memberEmails.size() >= 1
+          && d.memberEmails.size() <= 10
+          && (!('children' in d) || (d.children is list && d.children.size() <= 20))
+          && (!('childIds' in d) || (d.childIds is list && d.childIds.size() <= 20))
+          && (!('invite' in d) || (
+                d.invite is map
+                && d.invite.keys().hasOnly(['code', 'expiresAt'])
+                && d.invite.code is string
+                && d.invite.code.size() >= 16
+                && d.invite.code.size() <= 64
+                && d.invite.expiresAt is int
+                && d.invite.expiresAt <= request.time.toMillis() + 8 * 24 * 60 * 60 * 1000));
+      }
+
+      // הורה במשפחה רשאי להסיר הורים (גם את עצמו), אבל אף פעם לא להוסיף אימייל
+      function noEmailsAdded() {
+        return request.resource.data.memberEmails.toSet()
+          .difference(resource.data.memberEmails.toSet()).size() == 0;
+      }
+
+      // גרסת המבנה עולה רק קדימה: 2 (מסמך ישן אחד) ← 3 (מבנה חדש).
+      // - משפחה ישנה: גרסאות ישנות של האתר ממשיכות לעדכן אותה כרגיל, עד השדרוג.
+      // - השדרוג (2 ← 3) מוסיף רק את הגרסה, את רשימת הילדים ואת פרטי השדרוג, ולא משנה שום שדה אחר.
+      // - משפחה בגרסה 3 מקבלת רק כתיבות של גרסה 3: גרסה ישנה של האתר שעדיין פתוחה בטלפון
+      //   (כותבת schemaVersion 2 ו-children) נחסמת, והעותק הישן (children) אפשר רק למחוק, לא לכתוב.
+      function versionOk() {
+        let d = request.resource.data;
+        let before = resource.data.get('schemaVersion', 2);
+        let after = d.get('schemaVersion', 2);
+        let changed = d.diff(resource.data).affectedKeys();
+        return (before < 3 && after == before)
+          || (before < 3 && after == 3
+              && changed.hasOnly(['schemaVersion', 'childIds', 'migration', 'lastUpdated']))
+          || (before == 3 && after == 3
+              && changed.hasOnly(['memberEmails', 'childIds', 'invite', 'lastUpdated', 'migration', 'children', 'activeChildId'])
+              && !(changed.hasAny(['children']) && ('children' in d))
+              && !(changed.hasAny(['activeChildId']) && ('activeChildId' in d)));
+      }
+
+      function isMemberUpdate() {
+        return isMember() && validShape(request.resource.data) && noEmailsAdded() && versionOk();
+      }
+
+      // הצטרפות דרך ברקוד/קישור הזמנה: מי שעוד לא במשפחה מוסיף רק את האימייל של עצמו,
+      // עם קוד ההזמנה הנוכחי ולפני שפג תוקפו, ובאותה כתיבה ההזמנה נמחקת (שימוש אחד).
+      // שום שדה אחר לא משתנה.
+      function isJoiningWithInvite() {
+        return signedInVerified()
+          && !(myEmail() in resource.data.memberEmails)
+          && resource.data.invite is map
+          && resource.data.invite.code is string
+          && resource.data.invite.code.size() >= 16
+          && request.resource.data.joinCode == resource.data.invite.code
+          && request.time.toMillis() < resource.data.invite.expiresAt
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['memberEmails', 'joinCode', 'invite'])
+          && !('invite' in request.resource.data)
+          && request.resource.data.memberEmails.size() == resource.data.memberEmails.size() + 1
+          && request.resource.data.memberEmails.size() <= 10
+          && request.resource.data.memberEmails.toSet()
+               == resource.data.memberEmails.toSet().union([myEmail()].toSet());
+      }
+
+      allow read: if isMember();
+      allow update: if isMemberUpdate() || isJoiningWithInvite();
+      // מחיקה רק כשנשאר הורה אחד (משמש להסרה האוטומטית של משפחה ריקה של הורה שהצטרף).
+      // האתר מוחק באותה כתיבה גם את מסמכי הילדים והמבצעים שלה.
+      allow delete: if isMember() && resource.data.memberEmails.size() == 1;
+      // משפחה חדשה נפתחת במבנה החדש, עם האימייל של היוצר בלבד
+      allow create: if signedInVerified()
+        && request.resource.data.memberEmails == [myEmail()]
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.get('schemaVersion', 0) == 3
+        && request.resource.data.keys().hasOnly(['schemaVersion', 'memberEmails', 'ownerUid', 'childIds', 'createdAt', 'lastUpdated'])
+        && validShape(request.resource.data);
+
+      // ---------- מסמכים בתוך המשפחה ----------
+      // קריאה ומחיקה: הורה במשפחה (לפי המצב לפני הכתיבה).
+      // יצירה ועדכון: הורה במשפחה, במשפחה בגרסה 3, לפי המצב אחרי הכתיבה (getAfter), כך שמשפחה חדשה,
+      // השדרוג והילד/ה הראשון/ה נכתבים יחד באותה פעולה.
+      function memberBefore() {
+        return signedInVerified() && myEmail() in get(familyPath()).data.memberEmails;
+      }
+
+      function memberAfterV3() {
+        let f = getAfter(familyPath()).data;
+        return signedInVerified() && myEmail() in f.memberEmails && f.get('schemaVersion', 2) == 3;
+      }
+
+      match /children/{childId} {
+        function validChild(d) {
+          return d.keys().hasOnly(['name', 'avatar', 'missionIds', 'createdAt', 'updatedAt'])
+            && d.name is string && d.name.size() >= 1 && d.name.size() <= 100
+            && d.avatar is string && d.avatar.size() <= 40
+            && d.missionIds is list && d.missionIds.size() >= 1 && d.missionIds.size() <= 20;
+        }
+
+        allow read: if memberBefore();
+        // ילד/ה קיים/ת רק אם מופיע/ה ב-childIds של המשפחה (עד 20)
+        allow create, update: if memberAfterV3()
+          && childId in getAfter(familyPath()).data.childIds
+          && validChild(request.resource.data);
+        allow delete: if memberBefore();
+
+        match /missions/{missionId} {
+          function childPath() {
+            return /databases/$(database)/documents/families/$(familyId)/children/$(childId);
+          }
+
+          function validMission(d) {
+            return d.keys().hasOnly(['type', 'title', 'icon', 'stickersPerToken', 'dailyStickerLimit', 'albumArtStyle',
+                                     'prizeTiers', 'items', 'redemptions', 'words', 'storyProgress', 'customStories',
+                                     'createdAt', 'updatedAt'])
+              && d.type in ['reading', 'math', 'english', 'sport', 'habit', 'custom']
+              && d.title is string && d.title.size() <= 200
+              && d.icon is string && d.icon.size() <= 40
+              && d.stickersPerToken is int && d.stickersPerToken >= 1 && d.stickersPerToken <= 24
+              && d.dailyStickerLimit is int && d.dailyStickerLimit >= 0 && d.dailyStickerLimit <= 50
+              && d.albumArtStyle in ['mixed', 'watercolor', 'pencil']
+              && d.prizeTiers is list && d.prizeTiers.size() == 3
+              && d.items is map && d.items.size() >= 1 && d.items.size() <= 24
+              && d.redemptions is map && d.redemptions.size() <= 200
+              && d.words is map && d.words.size() <= 500
+              && d.storyProgress is map && d.storyProgress.size() <= 200
+              && d.customStories is map && d.customStories.size() <= 30;
+          }
+
+          allow read: if memberBefore();
+          // מבצע קיים רק אם הוא מופיע ב-missionIds של הילד/ה (עד 20)
+          allow create, update: if memberAfterV3()
+            && missionId in getAfter(childPath()).data.missionIds
+            && validMission(request.resource.data);
+          allow delete: if memberBefore();
+        }
+      }
+
+      // עותק המסמך הישן מהשדרוג: נכתב פעם אחת באותה פעולה של השדרוג, לא משתנה, ונמחק ידנית
+      match /legacy/{archiveId} {
+        allow read: if memberBefore();
+        allow create: if archiveId == 'v2' && memberAfterV3();
+        allow delete: if memberBefore();
+      }
+    }
+
+    // חסימה כברירת מחדל לכל שאר המסמכים בפרויקט
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

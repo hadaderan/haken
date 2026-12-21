@@ -1,0 +1,16 @@
+# Private content and per-site settings (never published)
+/content/
+/config.js
+/.firebaserc
+ROADMAP.md
+Code.gs
+
+# Local tooling, caches and backups
+/.firebase/
+/.claude/
+/.backup-*/
+node_modules/
+*.log
+.DS_Store
+firebase-debug*.log
+firestore-debug*.log

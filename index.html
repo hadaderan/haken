@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#7c5cff" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="מבצעי הילדים" />
+  <title>המרחב המשפחתי למבצעי הילדים</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Rubik:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- Firebase Hosting auto-injected SDKs -->
+  <script defer src="/__/firebase/10.12.2/firebase-app-compat.js"></script>
+  <script defer src="/__/firebase/10.12.2/firebase-auth-compat.js"></script>
+  <script defer src="/__/firebase/10.12.2/firebase-firestore-compat.js"></script>
+  <script defer src="/__/firebase/init.js"></script>
+  <script defer src="config.js"></script>
+  <script defer src="content.example/lessons.js"></script>
+  <script defer src="content/lessons.js"></script>
+  <script defer src="qr.js"></script>
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <!-- Shared SVG "art supplies": real-media filters for the hand-drawn stickers.
+       Each sticker is painted from the same vector art, then run through these:
+       watercolor = wobbly wet edges + pigment pooling at the rim + granulation on cold-press paper;
+       colored pencil = waxy strokes that only catch the paper's tooth + sketchy graphite lines. -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true" focusable="false">
+    <defs>
+      <!-- Watercolor wash: wet wobble, soft body, granulation, darker pooled rim -->
+      <filter id="wc-paint" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="3" result="flow" />
+        <feDisplacementMap in="SourceGraphic" in2="flow" scale="7.5" xChannelSelector="R" yChannelSelector="G" result="wet" />
+        <feGaussianBlur in="wet" stdDeviation="3.4" result="bleedBlur" />
+        <feComponentTransfer in="bleedBlur" result="bleed"><feFuncA type="linear" slope="0.6" /></feComponentTransfer>
+        <feGaussianBlur in="wet" stdDeviation="1" result="soft" />
+        <feColorMatrix in="soft" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="shape" />
+        <feGaussianBlur in="shape" stdDeviation="2.6" result="shapeBlur" />
+        <feComposite in="shape" in2="shapeBlur" operator="arithmetic" k2="2.4" k3="-2.4" result="rim" />
+        <feColorMatrix in="soft" type="matrix" values="0.58 0 0 0 0  0 0.58 0 0 0  0 0 0.64 0 0  0 0 0 1 0" result="deep" />
+        <feComposite in="deep" in2="rim" operator="in" result="pooled" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="9" result="pigment" />
+        <feColorMatrix in="pigment" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.2 0 0 0 1.42" result="granules" />
+        <feComposite in="soft" in2="granules" operator="in" result="body" />
+        <feComponentTransfer in="body" result="glaze"><feFuncA type="linear" slope="1" /></feComponentTransfer>
+        <feMerge><feMergeNode in="bleed" /><feMergeNode in="glaze" /><feMergeNode in="pooled" /></feMerge>
+      </filter>
+      <!-- Ink/pencil contour drawn over the watercolor -->
+      <filter id="wc-line" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="5" result="n" />
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2" xChannelSelector="R" yChannelSelector="G" result="w" />
+        <feGaussianBlur in="w" stdDeviation="0.45" result="ws" />
+        <feColorMatrix in="ws" type="matrix" values="0.8 0 0 0 0  0 0.8 0 0 0  0 0 0.85 0 0  0 0 0 0.75 0" />
+      </filter>
+      <!-- Colored pencil shading: streaky wax that only catches the paper tooth -->
+      <filter id="pc-fill" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.025 0.26" numOctaves="2" seed="11" result="strokes" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.6" numOctaves="1" seed="4" result="tooth" />
+        <feComposite in="strokes" in2="tooth" operator="arithmetic" k2="0.85" k3="0.3" result="tex" />
+        <feColorMatrix in="tex" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  5 0 0 0 -2.05" result="wax" />
+        <feComposite in="SourceGraphic" in2="wax" operator="in" result="grain" />
+        <feComponentTransfer in="SourceGraphic" result="under"><feFuncA type="linear" slope="0.14" /></feComponentTransfer>
+        <feTurbulence type="fractalNoise" baseFrequency="0.06" numOctaves="2" seed="8" result="hand" />
+        <feMerge result="drawn"><feMergeNode in="under" /><feMergeNode in="grain" /></feMerge>
+        <feDisplacementMap in="drawn" in2="hand" scale="2.2" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <!-- Colored pencil contour: grainy, slightly wobbly line -->
+      <filter id="pc-line" x="-10%" y="-10%" width="120%" height="120%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="2" result="t" />
+        <feColorMatrix in="t" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  3 0 0 0 -0.75" result="m" />
+        <feComposite in="SourceGraphic" in2="m" operator="in" result="g" />
+        <feTurbulence type="fractalNoise" baseFrequency="0.08" numOctaves="2" seed="6" result="hand" />
+        <feDisplacementMap in="g" in2="hand" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="w" />
+        <feColorMatrix in="w" type="matrix" values="0.6 0 0 0 0  0 0.6 0 0 0  0 0 0.66 0 0  0 0 0 1 0" />
+      </filter>
+      <!-- Cold-press watercolor paper -->
+      <filter id="paper-wc" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.09" numOctaves="4" seed="21" result="n" />
+        <feDiffuseLighting in="n" surfaceScale="1.2" diffuseConstant="1" lighting-color="#ffffff" result="lit">
+          <feDistantLight azimuth="225" elevation="58" />
+        </feDiffuseLighting>
+        <feComposite in="lit" in2="SourceGraphic" operator="arithmetic" k1="0.24" k3="0.8" result="tex" />
+        <feComposite in="tex" in2="SourceAlpha" operator="in" />
+      </filter>
+      <!-- Smooth drawing paper with fine tooth -->
+      <filter id="paper-pc" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feTurbulence type="fractalNoise" baseFrequency="0.7" numOctaves="2" seed="17" result="n" />
+        <feDiffuseLighting in="n" surfaceScale="0.8" diffuseConstant="1" lighting-color="#ffffff" result="lit">
+          <feDistantLight azimuth="225" elevation="62" />
+        </feDiffuseLighting>
+        <feComposite in="lit" in2="SourceGraphic" operator="arithmetic" k1="0.16" k3="0.86" result="tex" />
+        <feComposite in="tex" in2="SourceAlpha" operator="in" />
+      </filter>
+      <!-- Foil edges for rare stickers -->
+      <linearGradient id="foil-silver" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f8fafc" />
+        <stop offset="0.35" stop-color="#94a3b8" />
+        <stop offset="0.55" stop-color="#ffffff" />
+        <stop offset="0.8" stop-color="#7c8ba1" />
+        <stop offset="1" stop-color="#e2e8f0" />
+      </linearGradient>
+      <linearGradient id="foil-gold" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#fff3b0" />
+        <stop offset="0.35" stop-color="#e0a100" />
+        <stop offset="0.55" stop-color="#fff7cc" />
+        <stop offset="0.8" stop-color="#c98a00" />
+        <stop offset="1" stop-color="#ffe066" />
+      </linearGradient>
+    </defs>
+  </svg>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Floating background: sunburst + drifting letters, numbers & sparkles -->
+  <div class="sky-deco" aria-hidden="true">
+    <div class="sky-burst"></div>
+    <span class="deco deco-1">א</span>
+    <span class="deco deco-2">+</span>
+    <span class="deco deco-3">ב</span>
+    <span class="deco deco-4">3</span>
+    <span class="deco deco-5">★</span>
+    <span class="deco deco-6">=</span>
+    <span class="deco deco-7">ש</span>
+    <span class="deco deco-8">7</span>
+    <span class="deco deco-9">✦</span>
+    <span class="deco deco-10">ל</span>
+  </div>
+
+  <!-- AUTH LOADING SCREEN (prevents flash of login card while checking session) -->
+  <div id="auth-loading" class="auth-screen" hidden>
+    <div class="auth-card auth-loading-card">
+      <div class="auth-logo">✨</div>
+      <p class="auth-desc" style="margin:0;">טוען את המרחב המשפחתי...</p>
+    </div>
+  </div>
+
+  <!-- AUTH SCREEN (shown on Firebase Hosting until Google Sign-In) -->
+  <div id="auth-screen" class="auth-screen" hidden>
+    <div class="auth-card">
+      <div class="auth-logo">✨</div>
+      <h1>המרחב המשפחתי למבצעי הילדים</h1>
+      <p class="auth-desc">
+        התחברו עם חשבון Google כדי לראות ולנהל אך ורק את הילדים, המדבקות, הפרסים והסיפורים של המשפחה שלכם — מסונכרן בזמן אמת בין הטלפונים.
+      </p>
+      <button id="google-login-btn" class="pill-btn primary-pill auth-google-btn" type="button">
+        <span class="google-g">G</span>
+        <span>התחברות עם Google</span>
+      </button>
+      <p id="auth-invite-note" class="auth-invite-note" hidden>🤝 הוזמנתם להצטרף למשפחה! התחברו עם Google ותצטרפו אוטומטית.</p>
+      <p id="auth-error-msg" class="auth-error-msg" aria-live="polite"></p>
+      <p class="auth-footnote">מידע שכבר שמור במכשיר הזה עובר לחשבון אוטומטית בכניסה הראשונה, בלי לאבד דבר.</p>
+      <button type="button" class="text-btn auth-install-link" data-open-install>📲 להתקנה כאפליקציה במסך הבית / ברקוד לסריקה</button>
+    </div>
+  </div>
+
+  <div id="app-shell" class="app-shell">
+    <!-- Install suggestion (phones, until installed or dismissed) -->
+    <div id="install-banner" class="install-banner" hidden>
+      <span class="install-banner-icon" aria-hidden="true">📲</span>
+      <div class="install-banner-text">
+        <strong>להתקין כאפליקציה?</strong>
+        <span>אייקון משלה במסך הבית, נפתחת במסך מלא</span>
+      </div>
+      <button type="button" class="pill-btn primary-pill install-banner-btn" data-open-install>איך מתקינים</button>
+      <button type="button" id="install-banner-close" class="install-banner-close" aria-label="לא עכשיו">✕</button>
+    </div>
+
+    <!-- TOP BAR: CHILD SWITCHER + USER ACCOUNT -->
+    <div class="workspace-topbar">
+      <div class="child-switcher-wrap">
+        <div id="child-switcher-bar" class="child-switcher-bar" role="tablist" aria-label="בחירת ילד/ה"></div>
+        <button id="add-child-btn" class="chip-add-btn" type="button">+ ילד/ה חדש/ה</button>
+      </div>
+
+      <div class="account-bar">
+        <button id="sync-status-btn" class="pill-btn sync-pill" type="button">
+          <span class="status-dot" id="sync-dot"></span>
+          <span id="sync-status-text">מצב מקומי</span>
+        </button>
+        <div id="user-account-chip" class="user-chip" hidden>
+          <span id="user-display-name" class="user-name"></span>
+          <button id="logout-btn" class="text-btn logout-btn" type="button">יציאה</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MISSION / CHALLENGE SWITCHER (Extensible beyond Reading) -->
+    <div class="mission-bar-wrap">
+      <div id="mission-switcher-bar" class="mission-switcher-bar" role="tablist" aria-label="בחירת מבצע"></div>
+      <button id="add-mission-btn" class="chip-add-btn mission-add-btn" type="button">+ מבצע חדש</button>
+    </div>
+
+    <header class="hero-header">
+      <div class="hero-main">
+        <div class="hero-badge" id="hero-mission-badge">📚 מבצע קריאה</div>
+        <div class="hero-title-row">
+          <h1 class="hero-title">
+            <span id="mission-title-display">מבצע הקריאה</span> של
+            <button id="edit-name-btn" class="name-chip" type="button" title="לחצו לעדכון השם">
+              <span id="child-name-display"></span>
+              <span class="name-edit-icon" aria-hidden="true">✎</span>
+            </button>
+          </h1>
+        </div>
+        <p class="hero-subtitle" id="hero-subtitle">
+          כל ספרון שמסיימים מביא מדבקה מצוירת ייחודית! אוספים מדבקות בקצב יומי קבוע, זוכים במדבקות כסף וזהב וצוברים זכויות פרס.
+        </p>
+      </div>
+
+      <div class="header-actions">
+        <button id="family-share-btn" class="pill-btn secondary-pill" type="button">
+          הוספת הורה ושיתוף
+        </button>
+        <button id="settings-btn" class="pill-btn secondary-pill" type="button">
+          הגדרות ופרסים
+        </button>
+        <button id="install-app-btn" class="pill-btn install-pill" type="button" data-open-install>
+          <span class="install-pill-label">התקנה למסך הבית</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="stats-grid" aria-label="סיכום התקדמות">
+      <div class="stat-card stat-stickers">
+        <div class="stat-label">מדבקות שאספתי</div>
+        <div class="stat-value"><span id="stat-read-count">0</span> / <span id="stat-total-books">16</span></div>
+        <div class="progress-track">
+          <div class="progress-fill" id="overall-progress-fill" style="width: 0%"></div>
+        </div>
+        <div class="stat-hint" id="stat-remaining-hint">נשארו עוד 16 שלבים להשלמת האלבום</div>
+      </div>
+
+      <div class="stat-card stat-next-token">
+        <div class="stat-label">בדרך לזכות פרס הבאה</div>
+        <div class="stat-value" id="stat-next-token-count">0 / 4</div>
+        <div class="progress-track">
+          <div class="progress-fill token-fill" id="next-token-fill" style="width: 0%"></div>
+        </div>
+        <div class="stat-hint" id="stat-next-token-hint">עוד 4 מדבקות לזכות פרס חדשה</div>
+      </div>
+
+      <div class="stat-card stat-bank">
+        <div class="stat-label">זכויות שמורות בקופה</div>
+        <div class="stat-value"><span id="stat-saved-tokens">0</span> <span class="stat-unit">זכויות</span></div>
+        <div class="token-coins" id="token-coins-row" aria-live="polite"></div>
+        <div class="stat-hint">סה״כ נוצרו: <strong id="stat-total-tokens">0</strong> • מומשו: <strong id="stat-spent-tokens">0</strong></div>
+      </div>
+    </section>
+
+    <!-- DAILY GOAL / PACING BANNER -->
+    <div id="daily-pacing-banner" class="daily-pacing-banner">
+      <div class="daily-pacing-info">
+        <span class="daily-pacing-icon" id="daily-pacing-icon">🌟</span>
+        <div>
+          <strong id="daily-pacing-title">היעד היומי: 0 / 1 מדבקות היום</strong>
+          <div class="daily-pacing-sub" id="daily-pacing-sub">תרגול קטן כל יום שומר על ההתלהבות ובונה הרגל חזק!</div>
+        </div>
+      </div>
+      <span id="rare-milestone-pill" class="rare-milestone-pill">🥈 כסף: 4, 8, 12 • 🥇 זהב: 16</span>
+    </div>
+
+    <nav class="tab-bar" role="tablist" aria-label="ניווט בדשבורד">
+      <button class="tab-btn active" data-tab="stickers" role="tab" aria-selected="true" type="button">
+        🖼️ אלבום מדבקות
+      </button>
+      <button class="tab-btn" id="stories-tab-btn" data-tab="stories" role="tab" aria-selected="false" type="button">
+        📖 ספריית סיפורים
+      </button>
+      <button class="tab-btn" id="games-tab-btn" data-tab="games" role="tab" aria-selected="false" type="button">
+        🎮 משחקי קריאה
+      </button>
+      <button class="tab-btn" data-tab="rewards" role="tab" aria-selected="false" type="button">
+        🎁 קופת פרסים
+      </button>
+      <button class="tab-btn" data-tab="feedback" role="tab" aria-selected="false" type="button">
+        💌 משוב אבא ואמא
+      </button>
+    </nav>
+
+    <main>
+      <!-- TAB 1: STICKERS & ITEMS -->
+      <section id="tab-stickers" class="tab-panel active" role="tabpanel">
+        <div class="panel-toolbar">
+          <div>
+            <h2 id="album-section-heading">16 הספרונים והמדבקות</h2>
+            <p class="panel-desc" id="album-section-desc">הקושי עולה בהדרגה: שלבים 1–5 רמה 1, שלבים 6–11 רמה 2, שלבים 12–16 אתגר אלופים (2 ספרונים למדבקה).</p>
+          </div>
+          <div class="toolbar-controls-stack">
+            <div class="filter-group" role="group" aria-label="סגנון ציור המדבקות">
+              <button class="art-style-btn active" data-art-style="mixed" type="button">ציור יד מעורב</button>
+              <button class="art-style-btn" data-art-style="watercolor" type="button">צבעי מים</button>
+              <button class="art-style-btn" data-art-style="pencil" type="button">צבעי עיפרון</button>
+            </div>
+            <div class="filter-group" role="group" aria-label="סינון פריטים">
+              <button class="filter-btn active" data-filter="all" type="button">הכול</button>
+              <button class="filter-btn" data-filter="read" type="button">הושלמו</button>
+              <button class="filter-btn" data-filter="unread" type="button">ממתינים</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="sticker-album-grid" class="sticker-album-grid" aria-label="רשת המדבקות"></div>
+      </section>
+
+      <!-- TAB: STORY LIBRARY (Reading missions) -->
+      <section id="tab-stories" class="tab-panel" role="tabpanel" hidden>
+        <div class="panel-toolbar">
+          <div>
+            <h2>ספריית סיפורים מדורגת לקריאה באתר</h2>
+            <p class="panel-desc">סיפורים מנוקדים בקמץ, פתח ושווא לפי רמות קושי — סיום סיפור מעניק מדבקה באלבום!</p>
+          </div>
+          <button id="add-story-btn" class="pill-btn primary-pill" type="button">+ הוספת סיפור חדש</button>
+        </div>
+
+        <div id="stories-grid" class="stories-grid"></div>
+      </section>
+
+      <!-- TAB: READING MINI-GAMES (Reading missions — fun practice without prize inflation) -->
+      <section id="tab-games" class="tab-panel" role="tabpanel" hidden>
+        <div class="panel-toolbar">
+          <div>
+            <h2>משחקי קריאה ולמידה</h2>
+            <p class="panel-desc">משחקונים קצרים לחיזוק שפה, הבנה וקריאה מהירה — לתרגול בכיף בכל יום (ללא קשר לקופת הפרסים).</p>
+          </div>
+          <div class="game-score-pill">⭐ כוכבי אימון היום: <strong id="game-session-stars">0</strong></div>
+        </div>
+
+        <div class="game-mode-bar" role="tablist" aria-label="בחירת משחק">
+          <button type="button" class="game-mode-btn active" data-game-mode="opposites">🔄 משחק ההפכים</button>
+          <button type="button" class="game-mode-btn" data-game-mode="gender">👧👦 זכר ונקבה</button>
+          <button type="button" class="game-mode-btn" data-game-mode="wordpic">🖼️ מילה לתמונה (קמץ-פתח)</button>
+          <button type="button" class="game-mode-btn" data-game-mode="flash">✨ אות קופצת</button>
+        </div>
+
+        <div id="game-stage" class="game-stage"></div>
+      </section>
+
+      <!-- TAB 2: REWARDS BANK -->
+      <section id="tab-rewards" class="tab-panel" role="tabpanel" hidden>
+        <div class="rewards-banner">
+          <div>
+            <h2>קופת הפרסים של <span class="child-name-inline"></span></h2>
+            <p class="panel-desc">
+              על כל <strong id="banner-stickers-per-token">4</strong> מדבקות מקבלים <strong>זכות פרס</strong>. אפשר לממש אותה לפרס קטן או לשמור אותה בקופה כדי לקבל פרס גדול יותר!
+            </p>
+          </div>
+          <div class="banner-balance">
+            <span class="balance-label">יתרה זמינה</span>
+            <span class="balance-number" id="rewards-balance-number">0</span>
+            <span class="balance-unit">זכויות</span>
+          </div>
+        </div>
+
+        <div id="prize-tiers-grid" class="prize-tiers-grid"></div>
+
+        <div class="history-card">
+          <div class="history-header">
+            <h3>יומן פרסים שמומשו</h3>
+            <button id="add-custom-redeem-btn" class="text-btn" type="button">+ מימוש מותאם אישית</button>
+          </div>
+          <div id="redeemed-history-list" class="history-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PARENT FEEDBACK & READING DIFFICULTIES -->
+      <section id="tab-feedback" class="tab-panel" role="tabpanel" hidden>
+        <div id="hard-words-panel" class="hard-words-panel">
+          <div class="hard-words-header">
+            <div>
+              <h2>מילים קשות לתרגול — שקיפות קריאה</h2>
+              <p class="panel-desc">כל המילים שסומנו כקשות תוך כדי קריאה באתר או בספרונים, כדי לדעת בדיוק במה לתרגל ולראות התקדמות.</p>
+            </div>
+            <div class="hard-words-stats">
+              <span class="hw-pill hw-active-pill">לתרגול: <strong id="hw-active-count">0</strong></span>
+              <span class="hw-pill hw-mastered-pill">נלמדו: <strong id="hw-mastered-count">0</strong></span>
+            </div>
+          </div>
+
+          <form id="manual-hard-word-form" class="manual-hw-form">
+            <input type="text" id="manual-hw-input" placeholder="הוספת מילה קשה (למשל: סַרְטָן)" required />
+            <input type="text" id="manual-hw-source" placeholder="מאיזה ספרון? (אופציונלי)" />
+            <button type="submit" class="pill-btn secondary-pill">+ הוספה לרשימה</button>
+          </form>
+
+          <div id="hard-words-list" class="hard-words-list"></div>
+        </div>
+
+        <div class="panel-toolbar" style="margin-top: 24px;">
+          <div>
+            <h2>משוב מאבא ומאמא</h2>
+            <p class="panel-desc">כל העידודים והטיפים הקטנים לפעם הבאה — במקום אחד ברור ונעים.</p>
+          </div>
+          <div class="filter-group" role="group" aria-label="סינון לפי הורה">
+            <button class="parent-filter-btn active" data-parent="all" type="button">כולם</button>
+            <button class="parent-filter-btn" data-parent="אבא" type="button">אבא</button>
+            <button class="parent-filter-btn" data-parent="אמא" type="button">אמא</button>
+          </div>
+        </div>
+
+        <div id="feedback-feed" class="feedback-feed"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: ITEM / STICKER EDIT -->
+  <div id="english-modal" class="modal-backdrop" hidden>
+    <div class="modal-card en-modal-card" role="dialog" aria-modal="true" aria-labelledby="english-modal-title">
+      <div class="modal-header">
+        <h3 id="english-modal-title">שיעור אנגלית</h3>
+        <button type="button" id="english-parent-btn" class="en-parent-btn" title="פרטים, מדבקה ומשוב">✏️ להורים</button>
+        <button class="icon-close-btn" data-close-modal="english-modal" type="button" aria-label="סגירה">✕</button>
+      </div>
+      <div id="english-body" class="modal-body en-body"></div>
+    </div>
+  </div>
+
+  <div id="book-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="book-modal-title">
+      <div class="modal-header">
+        <div class="modal-title-group">
+          <div id="modal-sticker-preview" class="mini-sticker-preview"></div>
+          <div>
+            <h3 id="book-modal-title">ספרון 1</h3>
+            <span id="modal-sticker-name" class="sticker-label-pill">מדבקת כוכב</span>
+          </div>
+        </div>
+        <button class="icon-close-btn" data-close-modal="book-modal" type="button" aria-label="סגירה">✕</button>
+      </div>
+
+      <form id="book-form" class="modal-body">
+        <input type="hidden" id="edit-book-id" />
+
+        <div id="modal-effort-box" class="effort-box" hidden>
+          <div>
+            <strong id="modal-effort-title">אתגר מתקדם: נדרשים 2 ספרונים למדבקה זו</strong>
+            <div class="effort-sub" id="modal-effort-sub">התקדמות נוכחית: 0 מתוך 2</div>
+          </div>
+          <div class="effort-stepper">
+            <button type="button" id="effort-dec-btn" class="reader-tool-btn" aria-label="הפחתה">-</button>
+            <span id="effort-count-display" class="effort-count">0 / 2</span>
+            <button type="button" id="effort-inc-btn" class="reader-tool-btn" aria-label="הוספה">+1</button>
+          </div>
+        </div>
+
+        <label class="toggle-read-box" for="edit-book-read">
+          <input type="checkbox" id="edit-book-read" />
+          <span class="toggle-custom"></span>
+          <span class="toggle-text">
+            <strong id="edit-done-label">סימנתי שהשלמתי!</strong>
+            <small id="edit-done-sub">סימון התיבה מעניק את המדבקה המצוירת ומקדם את זכות הפרס</small>
+          </span>
+        </label>
+
+        <div id="daily-limit-warning" class="daily-limit-warning" hidden>
+          <p id="daily-limit-warning-text"></p>
+          <label class="override-check">
+            <input type="checkbox" id="parent-override-limit" />
+            <span>אישור הורה: להוסיף בכל זאת היום (או לתעד תאריך קודם)</span>
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label class="field">
+            <span id="edit-item-title-label">שם הספרון / המשימה</span>
+            <input type="text" id="edit-book-title" placeholder="למשל: החתול שמיל" required />
+          </label>
+          <label class="field field-small">
+            <span>תאריך</span>
+            <input type="date" id="edit-book-date" />
+          </label>
+        </div>
+
+        <div class="divider-label">סגנון וציור המדבקה</div>
+        <div class="sticker-medium-row" role="radiogroup" aria-label="סגנון ציור">
+          <button type="button" class="medium-chip active" data-medium="watercolor">צבעי מים</button>
+          <button type="button" class="medium-chip" data-medium="pencil">צבעי עיפרון</button>
+        </div>
+        <div id="sticker-picker-grid" class="sticker-picker-grid" aria-label="בחירת ציור מדבקה"></div>
+
+        <div class="divider-label">משוב קצר של אבא או אמא</div>
+
+        <div class="parent-choice-row" role="radiogroup" aria-label="מי כתב את המשוב">
+          <button type="button" class="choice-chip active" data-author="אבא">אבא</button>
+          <button type="button" class="choice-chip" data-author="אמא">אמא</button>
+          <button type="button" class="choice-chip" data-author="אבא ואמא">אבא ואמא</button>
+        </div>
+
+        <div class="quick-tags-wrap">
+          <span class="field-caption">בחירה מהירה של הערה או טיפ (אפשר לבחור כמה):</span>
+          <div id="quick-tags-list" class="quick-tags-list"></div>
+        </div>
+
+        <label class="field">
+          <span>משוב אישי קצר לפעם הבאה</span>
+          <textarea
+            id="edit-book-feedback"
+            rows="3"
+            placeholder="למשל: כל הכבוד על ההתמדה! בפעם הבאה ננסה לקרוא קצת יותר לאט ולהקשיב לנקודות."
+          ></textarea>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="pill-btn secondary-pill" data-close-modal="book-modal">ביטול</button>
+          <button type="submit" class="pill-btn primary-pill">שמירה ועדכון</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD CHILD -->
+  <div id="add-child-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-compact" role="dialog" aria-modal="true" aria-labelledby="add-child-title">
+      <div class="modal-header">
+        <h3 id="add-child-title">הוספת פרופיל ילד/ה</h3>
+        <button class="icon-close-btn" data-close-modal="add-child-modal" type="button" aria-label="סגירה">✕</button>
+      </div>
+      <form id="add-child-form" class="modal-body">
+        <label class="field">
+          <span>שם הילד/ה</span>
+          <input type="text" id="new-child-name" placeholder="למשל: ארי" required />
+        </label>
+        <div class="form-row">
+          <label class="field">
+            <span>סמל / אווטר</span>
+            <input type="text" id="new-child-avatar" value="🧒" maxlength="4" />
+          </label>
+          <label class="field field-small">
+            <span>מבצע ראשון</span>
+            <select id="new-child-mission-type">
+              <option value="reading">📚 מבצע קריאה</option>
+              <option value="math">🔢 מתמטיקה / חשבון</option>
+              <option value="english">🔤 אנגלית</option>
+              <option value="sport">⚽ ספורט</option>
+              <option value="habit">✨ הרגלים טובים</option>
+              <option value="custom">⭐ מבצע אישי</option>
+            </select>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="pill-btn secondary-pill" data-close-modal="add-child-modal">ביטול</button>
+          <button type="submit" class="pill-btn primary-pill">יצירת פרופיל</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD MISSION (EXTENSIBLE) -->
+  <div id="add-mission-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-compact" role="dialog" aria-modal="true" aria-labelledby="add-mission-title">
+      <div class="modal-header">
+        <h3 id="add-mission-title">פתיחת מבצע חדש ל<span class="child-name-inline"></span></h3>
+        <button class="icon-close-btn" data-close-modal="add-mission-modal" type="button" aria-label="סגירה">✕</button>
+      </div>
+      <form id="add-mission-form" class="modal-body">
+        <label class="field">
+          <span>סוג המבצע</span>
+          <select id="new-mission-type">
+            <option value="reading">📚 מבצע קריאה (כולל סיפורים, משחקים ומילים קשות)</option>
+            <option value="math">🔢 מתמטיקה / חשבון</option>
+            <option value="english">🔤 אנגלית</option>
+            <option value="sport">⚽ ספורט / תנועה</option>
+            <option value="habit">✨ הרגלים טובים / עזרה בבית</option>
+            <option value="custom">⭐ מבצע מותאם אישית</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>שם המבצע</span>
+          <input type="text" id="new-mission-title" placeholder="למשל: מבצע חשבון" required />
+        </label>
+        <div class="form-row">
+          <label class="field">
+            <span>כמות מדבקות במבצע</span>
+            <input type="number" id="new-mission-count" min="4" max="24" value="16" required />
+          </label>
+          <label class="field field-small">
+            <span>מדבקות לזכות פרס</span>
+            <input type="number" id="new-mission-per-token" min="1" max="12" value="4" required />
+          </label>
+        </div>
+        <label class="field">
+          <span>הגבלת מדבקות ליום (לעידוד תרגול יומיומי)</span>
+          <select id="new-mission-daily-limit">
+            <option value="1" selected>מדבקה 1 ביום (מומלץ להתמדה)</option>
+            <option value="2">עד 2 מדבקות ביום</option>
+            <option value="3">עד 3 מדבקות ביום</option>
+            <option value="0">ללא הגבלה יומית</option>
+          </select>
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="pill-btn secondary-pill" data-close-modal="add-mission-modal">ביטול</button>
+          <button type="submit" class="pill-btn primary-pill">פתיחת מבצע</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS & PRIZES -->
+  <div id="settings-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+      <div class="modal-header">
+        <h3 id="settings-modal-title">הגדרות פרופיל, קצב ופרסים</h3>
+        <button class="icon-close-btn" data-close-modal="settings-modal" type="button" aria-label="סגירה">✕</button>
+      </div>
+
+      <form id="settings-form" class="modal-body">
+        <div class="form-row">
+          <label class="field">
+            <span>שם הילד/ה</span>
+            <input type="text" id="setting-child-name" required />
+          </label>
+          <label class="field field-small">
+            <span>סמל / אווטר</span>
+            <input type="text" id="setting-child-avatar" maxlength="4" />
+          </label>
+        </div>
+
+        <div class="form-row">
+          <label class="field">
+            <span>שם המבצע הנוכחי</span>
+            <input type="text" id="setting-mission-title" required />
+          </label>
+          <label class="field field-small">
+            <span>מדבקות לזכות פרס</span>
+            <input type="number" id="setting-stickers-per-token" min="1" max="24" required />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>הגבלת מדבקות ליום</span>
+          <select id="setting-daily-limit">
+            <option value="1">מדבקה 1 ביום (מומלץ)</option>
+            <option value="2">עד 2 מדבקות ביום</option>
+            <option value="3">עד 3 מדבקות ביום</option>
+            <option value="0">ללא הגבלה יומית</option>
+          </select>
+        </label>
+
+        <div class="divider-label">מסלולי הפרסים (לממש עכשיו או לשמור לפרס גדול)</div>
+        <div id="settings-tiers-list" class="settings-tiers-list"></div>
+
+        <div class="divider-label">עוד אפשרויות</div>
+        <div class="settings-shortcuts">
+          <button type="button" class="shortcut-card" data-open-install>
+            <span class="shortcut-emoji" aria-hidden="true">📲</span>
+            <strong>התקנה כאפליקציה</strong>
+            <span>אייקון במסך הבית + ברקוד לסריקה</span>
+          </button>
+          <button type="button" class="shortcut-card" data-open-sharing>
+            <span class="shortcut-emoji" aria-hidden="true">👨‍👩‍👧</span>
+            <strong>הוספת הורה ושיתוף</strong>
+            <span>ברקוד הזמנה להורה השני</span>
+          </button>
+          <button type="button" class="shortcut-card shortcut-danger" data-open-clear>
+            <span class="shortcut-emoji" aria-hidden="true">🧹</span>
+            <strong>איפוס כל המידע</strong>
+            <span>מחיקה של הכול והתחלה מחדש</span>
+          </button>
+        </div>
+
+        <div class="modal-footer split-footer">
+          <div class="footer-danger-links">
+            <button type="button" id="delete-mission-btn" class="text-danger-btn">🗑️ מחיקת המבצע הזה</button>
+            <button type="button" id="delete-child-btn" class="text-danger-btn">מחיקת פרופיל הילד/ה</button>
+          </div>
+          <div class="footer-right">
+            <button type="button" class="pill-btn secondary-pill" data-close-modal="settings-modal">ביטול</button>
+            <button type="submit" class="pill-btn primary-pill">שמירת הגדרות</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: SYNC & FAMILY SHARING -->
+  <!-- QR code + install to home screen -->
+  <div id="install-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-compact" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+      <div class="modal-header">
+        <h3 id="install-modal-title">📲 בטלפון ובמסך הבית</h3>
+        <button class="icon-close-btn" data-close-modal="install-modal" type="button" aria-label="סגירה">✕</button>
+      </div>
+
+      <div class="modal-body install-body">
+        <section class="qr-card">
+          <div class="qr-frame">
+            <div id="site-qr" class="site-qr-slot"></div>
+            <span class="qr-corner-sticker" aria-hidden="true">⭐</span>
+          </div>
+          <div class="qr-text">
+            <strong>סורקים עם מצלמת הטלפון — ונכנסים ישר לאתר</strong>
+            <a class="qr-url" id="site-url-link" href="/" target="_blank" rel="noopener" dir="ltr"></a>
+            <div class="qr-actions">
+              <button type="button" id="share-link-btn" class="pill-btn secondary-pill" hidden>📤 שליחה</button>
+              <button type="button" id="copy-link-btn" class="pill-btn secondary-pill">🔗 העתקת הקישור</button>
+              <button type="button" id="download-qr-btn" class="pill-btn secondary-pill">⬇️ הורדת הברקוד</button>
+            </div>
+          </div>
+        </section>
+
+        <div class="divider-label">התקנה כאפליקציה במסך הבית</div>
+
+        <div class="install-state" data-install-state="ready" hidden>
+          <p>בלחיצה אחת האתר נכנס למסך הבית עם אייקון משלו, ונפתח במסך מלא כמו אפליקציה.</p>
+          <button type="button" id="install-now-btn" class="pill-btn primary-pill install-now-btn">⭐ התקנה עכשיו</button>
+        </div>
+
+        <div class="install-state" data-install-state="ios" hidden>
+          <ol class="install-steps">
+            <li><span class="step-num">1</span> <span class="step-text">פותחים את האתר ב־<strong>Safari</strong> (בסריקת הברקוד הוא נפתח שם לבד)</span></li>
+            <li><span class="step-num">2</span> <span class="step-text">לוחצים על כפתור השיתוף <span class="ios-share-glyph" aria-label="שיתוף">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            </span> בתחתית המסך</span></li>
+            <li><span class="step-num">3</span> <span class="step-text">גוללים ובוחרים <strong>״הוספה למסך הבית״</strong> ➕ ואז <strong>״הוסף״</strong></span></li>
+          </ol>
+        </div>
+
+        <div class="install-state" data-install-state="manual" hidden>
+          <ol class="install-steps">
+            <li><span class="step-num">1</span> <span class="step-text">באנדרואיד (Chrome): לוחצים על תפריט ⋮ למעלה</span></li>
+            <li><span class="step-num">2</span> <span class="step-text">בוחרים <strong>״הוספה למסך הבית״</strong> או <strong>״התקנת אפליקציה״</strong></span></li>
+            <li><span class="step-num">3</span> <span class="step-text">במחשב (Chrome / Edge): לוחצים על סמל ההתקנה בשורת הכתובת</span></li>
+          </ol>
+        </div>
+
+        <div class="install-state install-done" data-install-state="installed" hidden>
+          <p>✅ האפליקציה מותקנת ופתוחה ממסך הבית. אפשר להראות את הברקוד להורה השני כדי שגם הוא יתקין.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="sync-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sync-modal-title">
+      <div class="modal-header">
+        <h3 id="sync-modal-title">שיתוף הורים וסנכרון ענן</h3>
+        <button class="icon-close-btn" data-close-modal="sync-modal" type="button" aria-label="סגירה">✕</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="sync-info-box" id="firebase-status-box">
+          <strong>סטטוס חיבור ופרטיות</strong>
+          <p id="firebase-status-desc">
+            הנתונים מבודדים לחשבון המשפחתי שלכם בלבד. רק ההורים שמופיעים ברשימה למטה יכולים לראות ולעדכן את הילדים שלכם.
+          </p>
+          <button type="button" id="upgrade-data-btn" class="pill-btn primary-pill" hidden>⬆️ שדרוג חד-פעמי של שמירת הנתונים</button>
+        </div>
+
+        <section class="invite-card" id="invite-card">
+          <div class="invite-head">
+            <span class="invite-emoji" aria-hidden="true">🤝</span>
+            <div>
+              <strong>הוספת הורה בסריקה</strong>
+              <p class="invite-sub">ההורה השני סורק את הברקוד בטלפון שלו, מתחבר עם Google ומאשר — ומצטרף למשפחה. בלי להקליד אימייל. כל ברקוד מתאים להצטרפות אחת.</p>
+            </div>
+          </div>
+          <div id="invite-body"></div>
+        </section>
+
+        <div class="divider-label">ההורים במשפחה</div>
+        <div id="family-members-list" class="family-members-list"></div>
+        <div id="family-switcher" class="family-members-list" hidden></div>
+
+        <p id="sync-feedback-msg" class="sync-feedback-msg" aria-live="polite"></p>
+
+        <div class="divider-label">גיבוי או העברה ידנית</div>
+        <div class="backup-row">
+          <button type="button" id="export-json-btn" class="pill-btn secondary-pill">ייצוא גיבוי משפחתי</button>
+          <label class="pill-btn secondary-pill file-upload-label">
+            ייבוא קובץ גיבוי
+            <input type="file" id="import-json-input" accept="application/json" hidden />
+          </label>
+        </div>
+
+        <div class="danger-zone">
+          <div>
+            <strong>🧹 ניקוי כל המידע</strong>
+            <p>מוחק את כל הילדים, המבצעים, המדבקות, הפרסים, הסיפורים שהוספתם והמשובים — ומתחיל מאפס. רשימת ההורים נשארת.</p>
+          </div>
+          <button type="button" id="open-clear-data-btn" class="pill-btn danger-pill" data-open-clear>ניקוי כל המידע…</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CUSTOM REDEEM -->
+  <div id="clear-data-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-compact" role="dialog" aria-modal="true" aria-labelledby="clear-data-title">
+      <div class="modal-header danger-header">
+        <h3 id="clear-data-title">🧹 למחוק הכול?</h3>
+        <button class="icon-close-btn" data-close-modal="clear-data-modal" type="button" aria-label="סגירה">✕</button>
+      </div>
+      <form id="clear-data-form" class="modal-body">
+        <p class="clear-warning">
+          זה ימחק <strong>לצמיתות</strong> את כל הילדים, המבצעים, המדבקות שנאספו, זכויות הפרסים, הסיפורים שהוספתם והמשובים —
+          אצלכם ואצל כל ההורים המחוברים. אי אפשר לבטל.
+        </p>
+        <button type="button" id="clear-export-first-btn" class="pill-btn secondary-pill">⬇️ קודם לשמור גיבוי</button>
+        <label class="clear-confirm-label" for="clear-confirm-input">כדי לאשר, כתבו את המילה <strong>מחיקה</strong>:</label>
+        <input id="clear-confirm-input" type="text" autocomplete="off" placeholder="מחיקה" />
+        <div class="modal-footer">
+          <button type="button" class="pill-btn secondary-pill" data-close-modal="clear-data-modal">ביטול</button>
+          <button type="submit" id="clear-data-confirm-btn" class="pill-btn danger-pill" disabled>מחיקת כל המידע</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="redeem-modal" class="modal-backdrop" hidden>
+    <div class="modal-card modal-compact" role="dialog" aria-modal="true" aria-labelledby="redeem-modal-title">
+      <div class="modal-header">
+        <h3 id="redeem-modal-title">מימוש פרס</h3>
+        <button class="icon-close-btn" data-close-modal="redeem-modal" type="button" aria-label="סגירה">✕</button>
+      </div>
+      <form id="redeem-form" class="modal-body">
+        <label class="field">
+          <span>איזה פרס נבחר?</span>
+          <input type="text" id="redeem-prize-title" placeholder="למשל: גלידה עם תוספות" required />
+        </label>
+        <label class="field">
+          <span>כמה זכויות לממש?</span>
+          <input type="number" id="redeem-prize-cost" min="1" max="20" value="1" required />
+        </label>
+        <div class="modal-footer">
+          <button type="button" class="pill-btn secondary-pill" data-close-modal="redeem-modal">ביטול</button>
+          <button type="submit" class="pill-btn primary-pill">אישור מימוש</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: STORY READER -->
+  <div id="reader-modal" class="modal-backdrop reader-backdrop" hidden>
+    <div class="reader-shell" role="dialog" aria-modal="true" aria-labelledby="reader-story-title">
+      <div class="reader-topbar">
+        <div class="reader-title-wrap">
+          <span id="reader-badge" class="reader-badge">קמץ • פתח • שווא</span>
+          <h3 id="reader-story-title">עַלְמָא בַּיָּם</h3>
+        </div>
+        <div class="reader-controls">
+          <button type="button" id="reader-mark-hard-toggle" class="reader-tool-btn mark-hard-btn" title="לחיצה על מילה תסמן אותה כמילה קשה לתרגול">✎ סימון מילים קשות</button>
+          <button type="button" id="reader-focus-toggle" class="reader-tool-btn" title="מיקוד שורה־שורה">מיקוד שורה</button>
+          <button type="button" id="reader-font-dec" class="reader-tool-btn" aria-label="הקטנת כתב">א-</button>
+          <button type="button" id="reader-font-inc" class="reader-tool-btn" aria-label="הגדלת כתב">א+</button>
+          <button class="icon-close-btn" data-close-modal="reader-modal" type="button" aria-label="סגירה">✕</button>
+        </div>
+      </div>
+
+      <div class="reader-book-frame">
+        <div class="reader-page-header">
+          <span id="reader-page-indicator">עמוד 1 מתוך 2</span>
+          <span id="reader-tap-hint" class="reader-tap-hint">לחצו על שורה כדי להדגיש אותה</span>
+        </div>
+        <div id="reader-lines-container" class="reader-lines-container"></div>
+      </div>
+
+      <div class="reader-footer">
+        <button type="button" id="reader-prev-btn" class="pill-btn secondary-pill">→ העמוד הקודם</button>
+        <div id="reader-page-dots" class="reader-page-dots"></div>
+        <button type="button" id="reader-next-btn" class="pill-btn primary-pill">העמוד הבא ←</button>
+        <button type="button" id="reader-finish-btn" class="pill-btn finish-pill" hidden>סיימתי לקרוא! ★</button>
+      </div>
+      <div id="reader-limit-note" class="reader-limit-note" hidden>
+        <p>כבר התקבלו כל המדבקות של היום — המדבקה הזו מחכה למחר 🌟</p>
+        <button type="button" id="reader-override-btn" class="pill-btn secondary-pill">אישור הורה: לתת אותה כבר היום</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD STORY -->
+  <div id="story-editor-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="story-editor-title">
+      <div class="modal-header">
+        <h3 id="story-editor-title">הוספת סיפור חדש לקריאה</h3>
+        <button class="icon-close-btn" data-close-modal="story-editor-modal" type="button" aria-label="סגירה">✕</button>
+      </div>
+      <form id="story-editor-form" class="modal-body">
+        <div class="form-row">
+          <label class="field">
+            <span>שם הסיפור (מנוקד)</span>
+            <input type="text" id="new-story-title" placeholder="למשל: עַלְמָא בַּגַּן" required />
+          </label>
+          <label class="field field-small">
+            <span>סמל / אימוג׳י</span>
+            <input type="text" id="new-story-emoji" value="📖" maxlength="4" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>רמת קושי</span>
+          <select id="new-story-difficulty">
+            <option value="1">רמה 1 • קמץ-פתח פשוט</option>
+            <option value="2">רמה 2 • מילים ארוכות יותר</option>
+            <option value="3">רמה 3 • אתגר אלופים</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>עמוד 1 (שורה בכל שורה)</span>
+          <textarea id="new-story-page1" rows="6" placeholder="הדביקו כאן את שורות עמוד 1..." required></textarea>
+        </label>
+
+        <label class="field">
+          <span>עמוד 2 (אופציונלי — שורה בכל שורה)</span>
+          <textarea id="new-story-page2" rows="6" placeholder="הדביקו כאן את שורות עמוד 2..."></textarea>
+        </label>
+
+        <div class="modal-footer">
+          <button type="button" class="pill-btn secondary-pill" data-close-modal="story-editor-modal">ביטול</button>
+          <button type="submit" class="pill-btn primary-pill">שמירת הסיפור</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>

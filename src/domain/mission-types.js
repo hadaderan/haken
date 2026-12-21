@@ -1,0 +1,76 @@
+// The kinds of mission a child can have, and the quick feedback tags. Pure data.
+
+export const MISSION_TYPES = {
+  reading: {
+    label: "מבצע קריאה",
+    icon: "📚",
+    itemPrefix: "ספרון",
+    unitPlural: "ספרונים",
+    doneLabel: "סימנתי שקראתי!",
+    itemFieldLabel: "שם הספרון / הסיפור",
+    subtitle:
+      "תרגול יומי קצר בונה אלופי קריאה! אוספים מדבקות מצוירות, פותחים מדבקות כסף וזהב וצוברים זכויות פרס.",
+    hasStories: true,
+  },
+  math: {
+    label: "מבצע חשבון",
+    icon: "🔢",
+    itemPrefix: "תרגול",
+    unitPlural: "תרגולים",
+    doneLabel: "סימנתי שסיימתי את התרגול!",
+    itemFieldLabel: "נושא התרגול",
+    subtitle: "כל תרגול חשבון מביא מדבקה מצוירת, עולים ברמת הקושי וצוברים מדבקות כסף וזהב!",
+    hasStories: false,
+  },
+  english: {
+    label: "מבצע אנגלית",
+    icon: "🔤",
+    itemPrefix: "שיעור",
+    unitPlural: "שיעורים",
+    doneLabel: "סימנתי שסיימתי את התרגול באנגלית!",
+    itemFieldLabel: "נושא / מילים",
+    subtitle: "מתחילים מהאותיות A B C D וממשיכים למילים קטנות כמו cat ו-dog. כל שיעור הוא כמה משחקים קצרים — מסיימים ומקבלים מדבקה!",
+    hasStories: false,
+  },
+  sport: {
+    label: "מבצע ספורט",
+    icon: "⚽",
+    itemPrefix: "אימון",
+    unitPlural: "אימונים",
+    doneLabel: "סימנתי שסיימתי את האימון!",
+    itemFieldLabel: "פעילות / אימון",
+    subtitle: "כל אימון או פעילות מביא מדבקה מצוירת ומקדם את קופת הפרסים!",
+    hasStories: false,
+  },
+  habit: {
+    label: "מבצע הרגלים טובים",
+    icon: "✨",
+    itemPrefix: "יום",
+    unitPlural: "ימים",
+    doneLabel: "סימנתי שהצלחתי!",
+    itemFieldLabel: "המשימה / ההרגל",
+    subtitle: "על כל הצלחה מקבלים מדבקה מצוירת וצוברים זכויות לפרס קטן או גדול!",
+    hasStories: false,
+  },
+  custom: {
+    label: "מבצע אישי",
+    icon: "⭐",
+    itemPrefix: "שלב",
+    unitPlural: "שלבים",
+    doneLabel: "סימנתי שהושלם!",
+    itemFieldLabel: "תיאור השלב",
+    subtitle: "כל שלב שמסיימים מביא מדבקה מצוירת ייחודית ומקדם את קופת הפרסים!",
+    hasStories: false,
+  },
+};
+
+export const QUICK_TAGS = [
+  "קריאה שוטפת!",
+  "הבנה מצוינת",
+  "התמדה מעולה",
+  "בקול רם וברור",
+  "לתרגל ניקוד",
+  "לקרוא קצת יותר לאט",
+  "לשים לב לסימני הפיסוק",
+  "גאים בך מאוד!",
+];
