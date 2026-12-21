@@ -22,7 +22,7 @@ export function createShell(app) {
     const mission = getActiveMission();
     const meta = MISSION_TYPES[mission.type] || MISSION_TYPES.custom;
 
-    document.title = `${mission.title} של ${child.name}`;
+    document.title = `${mission.title} של ${child.name} · הקן`;
     document.body.dataset.mission = mission.type || "custom";
     document.getElementById("hero-mission-badge").textContent = `${mission.icon || meta.icon} ${meta.label}`;
     document.getElementById("mission-title-display").textContent = mission.title;
@@ -57,6 +57,7 @@ export function createShell(app) {
 
     renderChildSwitcher();
     renderMissionSwitcher();
+    app.renderToday();
     app.renderStats();
     app.renderDailyPacingBanner();
     app.renderBooksGrid();

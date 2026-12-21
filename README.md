@@ -1,4 +1,4 @@
-# Family Missions Hub · המרחב המשפחתי למבצעי הילדים
+# הקן · Haken
 
 A sticker-album web app for kids: reading stories with nikud, Hebrew letter games, beginner English lessons,
 habit and custom missions. Parents sign in with Google and share one family space in real time.
@@ -19,10 +19,9 @@ imports as they are.
 | `src/storage/` | yes | The only code that talks to Firebase (sign-in, live sync, membership, migration) or to localStorage (`device.js`) |
 | `src/ui/` | yes | Shared screen helpers: `dom.js` (the one place markup is written: `setHtml` with ``html`…` ``), windows, navigation, toast, confetti |
 | `src/features/` | yes | One module per part of the app: album and card editor, stories and reader, games, English, words, rewards, feedback, settings, shell, sign-in screen, `family/` (sharing, joining, upgrade, workspace) |
-| `content.example/lessons.js` | yes | A small public sample of stories, reading games and English lessons |
-| `content/lessons.js` | **no** | Your own learning content (same shape as the sample). Loaded after the sample and replaces it |
-| `config.example.js` | yes | Template for per-site settings |
-| `config.js` | **no** | Your settings (site address used in the QR code and invite links) |
+| `content.example/` | yes | A small public sample: `index.js` lists `stories/` (one file per story), `games/`, `english/`; `config.js` holds the site settings |
+| `content/` | **no** | Your own content and settings, same layout as the sample, kept in its own private git repository. When it exists the site uses it instead of the sample |
+| `hosting-redirect/` | yes | The old address's placeholder page; that site forwards every address to the app's (`firebase.json`) |
 | `firestore.rules`, `firebase.json` | yes | Security rules and hosting settings |
 | `docs/` | yes | Design documents (`architecture.md`: structure and refactor plan; `data-model.md`: Firestore data model and migration). Not deployed |
 | `package.json`, `tests/` | yes | Zero-dependency test suite (`npm test`). Not needed by the site |
@@ -34,12 +33,13 @@ and in the browser's localStorage in local mode.
 ## Run locally
 
 ```bash
-cp config.example.js config.js
+cp -R content.example content
 python3 -m http.server 5178
 ```
 
 Open http://localhost:5178. Without Firebase it runs in local mode and keeps data in the browser.
-To use your own content, copy `content.example/` to `content/` and edit `content/lessons.js`.
+Edit `content/`: one file per story under `stories/`, then list it in `content/index.js` (`npm test` reports a
+file that is not listed). Set `siteUrl` in `content/config.js`.
 
 ## Tests
 
@@ -48,7 +48,7 @@ npm test
 ```
 
 Needs Node 20 or later and installs nothing (it uses `node:test`). It checks the content and config
-contracts (including your private `content/lessons.js` when present), the domain rules and commands, the
+contracts (including your private `content/` when present), the domain rules and commands, the
 Firestore mapping, the CSP and other security invariants (only `src/ui/dom.js` writes markup, only
 `src/storage/` uses Firebase), the module layering, that the offline worker lists every module, and that
 every element id the code looks up exists in the page.
@@ -56,11 +56,14 @@ every element id the code looks up exists in the page.
 ## Deploy to your own Firebase project
 
 1. Create a Firebase project and enable **Authentication → Google** and **Firestore**.
-2. `cp .firebaserc.example .firebaserc` and put your project id in it; set `siteUrl` in `config.js`.
-3. Deploy:
+2. `cp .firebaserc.example .firebaserc` and put your project id in it; set `siteUrl` in `content/config.js`.
+3. Tell the CLI which Hosting site serves the app (`firebase.json` names it by the target `app`):
+   `npx firebase-tools target:apply hosting app YOUR-SITE-ID`. The `old-address` target only forwards an
+   earlier address to the app; leave it out unless you have one.
+4. Deploy:
 
 ```bash
-npx firebase-tools deploy --only hosting,firestore:rules
+npx firebase-tools deploy --only hosting:app,firestore:rules
 ```
 
 ## Security model

@@ -2,7 +2,7 @@
 // Always tries the network first, so a new version shows up right away; falls back to the last
 // saved copy only when offline. Firebase's own /__/ URLs (sign-in, SDK) and other sites
 // (Google sign-in, Firestore, fonts) are never touched.
-const CACHE = "missions-hub-v7";
+const CACHE = "haken-v9";
 // Every module of src/ is listed (tests/invariants/site-files.test.js checks it): an installed app
 // must open offline with all of them.
 const CORE = [
@@ -25,6 +25,7 @@ const CORE = [
   "/src/domain/rewards.js",
   "/src/domain/sanitize.js",
   "/src/domain/stories.js",
+  "/src/domain/today.js",
   "/src/domain/words.js",
   "/src/features/album.js",
   "/src/features/auth-screen.js",
@@ -42,8 +43,10 @@ const CORE = [
   "/src/features/settings.js",
   "/src/features/shell.js",
   "/src/features/stories.js",
+  "/src/features/today.js",
   "/src/features/words.js",
   "/src/main.js",
+  "/src/load-site-files.js",
   "/src/state/commands.js",
   "/src/state/store.js",
   "/src/stickers/catalog.js",
@@ -64,9 +67,18 @@ const CORE = [
   "/src/ui/nav.js",
   "/src/ui/share.js",
   "/src/ui/toast.js",
-  "/config.js",
-  "/content.example/lessons.js",
-  "/content/lessons.js",
+  "/content.example/config.js",
+  "/content.example/english/lessons.js",
+  "/content.example/english/letters.js",
+  "/content.example/english/words.js",
+  "/content.example/games/gender.js",
+  "/content.example/games/opposites.js",
+  "/content.example/games/wordpic.js",
+  "/content.example/index.js",
+  "/content.example/stories/sample-cat.js",
+  // The private content/ files are saved when first loaded; its index and settings right away
+  "/content/index.js",
+  "/content/config.js",
   "/manifest.json",
   "/icons/icon-192.png",
   "/icons/icon-512.png",

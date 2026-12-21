@@ -5,7 +5,9 @@ import assert from "node:assert/strict";
 import { read, exists, siteScripts } from "../helpers/project.js";
 
 function cspDirectives() {
-  const hosting = JSON.parse(read("firebase.json")).hosting;
+  // The app's site (the old address only forwards to it)
+  const sites = [JSON.parse(read("firebase.json")).hosting].flat();
+  const hosting = sites.find((h) => h.target === "app") || sites[0];
   const csp = hosting.headers
     .flatMap((h) => h.headers)
     .find((h) => h.key === "Content-Security-Policy");
@@ -72,4 +74,15 @@ test("service worker: never stores invite codes, never touches Firebase or other
   assert.match(sw, /new Request\(\s*url\.origin\s*\+\s*url\.pathname\s*\)/, "cache entries must be keyed without the query string (?join=…)");
   assert.match(sw, /url\.pathname\.startsWith\(\s*["']\/__\/["']\s*\)/, "Firebase /__/ URLs must be skipped");
   assert.match(sw, /url\.origin\s*!==\s*self\.location\.origin/, "other origins must be skipped");
+});
+
+test("the old address forwards everything to the app's address and serves nothing of its own", () => {
+  const sites = [JSON.parse(read("firebase.json")).hosting].flat();
+  const old = sites.find((h) => h.target === "old-address");
+  if (!old) return;
+  assert.deepEqual(old.redirects, [
+    { source: "/", destination: "https://haken-family.web.app/", type: 301 },
+    { source: "/:path*", destination: "https://haken-family.web.app/:path*", type: 301 },
+  ]);
+  assert.equal(old.public, "hosting-redirect");
 });

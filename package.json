@@ -1,5 +1,5 @@
 {
-  "name": "family-missions-hub",
+  "name": "haken",
   "private": true,
   "description": "Static site, no build step. This file exists only to run the zero-dependency tests: npm test",
   "type": "module",

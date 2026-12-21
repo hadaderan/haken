@@ -1,12 +1,15 @@
 // Contract between the app and its learning content (see docs/architecture.md, "Contracts").
-// content.example/lessons.js (public sample, in git) is always checked.
-// content/lessons.js (private, not in git) is checked when it exists on this machine.
+// content.example/ (public sample, in git) is always checked.
+// content/ (private, its own git repository) is checked when it exists on this machine.
+// Each is a folder of ES modules: index.js lists stories/, games/ and english/; config.js holds settings.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { exists, runClassicScript } from "../helpers/project.js";
+import { pathToFileURL } from "node:url";
+import { exists, listFiles, path, read } from "../helpers/project.js";
 import { startsStageLetters } from "../../src/domain/english.js";
 
-const SOURCES = ["content.example/lessons.js", "content/lessons.js"];
+const SOURCES = ["content.example", "content"];
+const load = async (rel) => (await import(pathToFileURL(path(rel)).href)).default;
 
 // Game modes the UI offers (index.html data-game-mode). "flash" is generated, not content.
 const READING_GAME_MODES = ["opposites", "gender", "wordpic"];
@@ -15,14 +18,19 @@ const isStr = (v) => typeof v === "string";
 const nonEmptyStr = (v) => isStr(v) && v.trim().length > 0;
 
 for (const source of SOURCES) {
-  const present = exists(source);
+  const present = exists(`${source}/index.js`);
 
-  test(`content contract: ${source}`, { skip: present ? false : "not on this machine" }, async (t) => {
-    const win = runClassicScript(source);
-    const c = win.APP_CONTENT;
+  test(`content contract: ${source}/`, { skip: present ? false : "not on this machine" }, async (t) => {
+    const c = await load(`${source}/index.js`);
 
-    await t.test("defines window.APP_CONTENT with the five parts", () => {
-      assert.ok(c && typeof c === "object", "window.APP_CONTENT must be an object");
+    await t.test("index.js lists every file of the folder (none forgotten)", () => {
+      const imported = new Set([...read(`${source}/index.js`).matchAll(/from\s+"\.\/([^"]+)"/g)].map((m) => `${source}/${m[1]}`));
+      const parts = listFiles(source, (n) => n.endsWith(".js")).filter((f) => !/\/(index|config)\.js$/.test(f));
+      assert.deepEqual(parts.filter((f) => !imported.has(f)), [], "add these files to index.js (or delete them)");
+    });
+
+    await t.test("index.js exports the five parts", () => {
+      assert.ok(c && typeof c === "object", "index.js must export an object");
       assert.ok(Array.isArray(c.DEFAULT_STORIES), "DEFAULT_STORIES must be an array");
       assert.ok(c.READING_GAMES && typeof c.READING_GAMES === "object", "READING_GAMES must be an object");
       assert.ok(c.EN_LETTERS && typeof c.EN_LETTERS === "object", "EN_LETTERS must be an object");
@@ -109,23 +117,18 @@ for (const source of SOURCES) {
   });
 }
 
-test("config contract: config.example.js", () => {
-  const win = runClassicScript("config.example.js");
-  const cfg = win.APP_CONFIG;
-  assert.ok(cfg && typeof cfg === "object", "window.APP_CONFIG must be an object");
-  assert.ok(isStr(cfg.siteUrl), "siteUrl must be a string");
-  for (const key of Object.keys(cfg)) {
-    assert.ok(["siteUrl", "legacyLocalKey"].includes(key), `unknown config key "${key}" (document it in docs/architecture.md first)`);
-  }
-});
-
-test("config contract: config.js", { skip: exists("config.js") ? false : "not on this machine" }, () => {
-  const cfg = runClassicScript("config.js").APP_CONFIG;
-  assert.ok(cfg && typeof cfg === "object", "window.APP_CONFIG must be an object");
-  if (cfg.siteUrl !== undefined) {
-    const url = new URL(cfg.siteUrl); // throws if not an absolute URL
-    // Invite links (with their one-time code) are built on this address
-    assert.ok(url.protocol === "https:" || url.hostname === "localhost" || url.hostname === "127.0.0.1", "siteUrl must be https");
-  }
-  if (cfg.legacyLocalKey !== undefined) assert.ok(nonEmptyStr(cfg.legacyLocalKey), "legacyLocalKey must be text");
-});
+for (const source of SOURCES) {
+  test(`config contract: ${source}/config.js`, { skip: exists(`${source}/config.js`) ? false : "not on this machine" }, async () => {
+    const cfg = await load(`${source}/config.js`);
+    assert.ok(cfg && typeof cfg === "object", "config.js must export an object");
+    for (const key of Object.keys(cfg)) {
+      assert.ok(["siteUrl", "legacyLocalKey"].includes(key), `unknown config key "${key}" (document it in docs/architecture.md first)`);
+    }
+    if (cfg.siteUrl !== undefined) {
+      const url = new URL(cfg.siteUrl); // throws if not an absolute URL
+      // Invite links (with their one-time code) are built on this address
+      assert.ok(url.protocol === "https:" || url.hostname === "localhost" || url.hostname === "127.0.0.1", "siteUrl must be https");
+    }
+    if (cfg.legacyLocalKey !== undefined) assert.ok(nonEmptyStr(cfg.legacyLocalKey), "legacyLocalKey must be text");
+  });
+}

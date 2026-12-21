@@ -6,8 +6,8 @@
   <meta name="theme-color" content="#7c5cff" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="מבצעי הילדים" />
-  <title>המרחב המשפחתי למבצעי הילדים</title>
+  <meta name="apple-mobile-web-app-title" content="הקן" />
+  <title>הקן</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
@@ -20,9 +20,6 @@
   <script defer src="/__/firebase/10.12.2/firebase-auth-compat.js"></script>
   <script defer src="/__/firebase/10.12.2/firebase-firestore-compat.js"></script>
   <script defer src="/__/firebase/init.js"></script>
-  <script defer src="config.js"></script>
-  <script defer src="content.example/lessons.js"></script>
-  <script defer src="content/lessons.js"></script>
   <script defer src="qr.js"></script>
   <script type="module" src="src/main.js"></script>
 </head>
@@ -135,15 +132,16 @@
   <div id="auth-loading" class="auth-screen" hidden>
     <div class="auth-card auth-loading-card">
       <div class="auth-logo">✨</div>
-      <p class="auth-desc" style="margin:0;">טוען את המרחב המשפחתי...</p>
+      <p class="auth-desc" style="margin:0;">טוענים את הקן...</p>
     </div>
   </div>
 
   <!-- AUTH SCREEN (shown on Firebase Hosting until Google Sign-In) -->
   <div id="auth-screen" class="auth-screen" hidden>
     <div class="auth-card">
-      <div class="auth-logo">✨</div>
-      <h1>המרחב המשפחתי למבצעי הילדים</h1>
+      <div class="auth-logo">🪺</div>
+      <h1>הקן</h1>
+      <p class="auth-tagline">המבצעים, הסיפורים והמדבקות של כל ילדי המשפחה</p>
       <p class="auth-desc">
         התחברו עם חשבון Google כדי לראות ולנהל אך ורק את הילדים, המדבקות, הפרסים והסיפורים של המשפחה שלכם — מסונכרן בזמן אמת בין הטלפונים.
       </p>
@@ -188,6 +186,9 @@
         </div>
       </div>
     </div>
+
+    <!-- MY DAY: everything the chosen child achieved today, across all missions -->
+    <section id="today-panel" class="today-panel" aria-label="היום שלי"></section>
 
     <!-- MISSION / CHALLENGE SWITCHER (Extensible beyond Reading) -->
     <div class="mission-bar-wrap">
@@ -839,7 +840,7 @@
       <div class="reader-topbar">
         <div class="reader-title-wrap">
           <span id="reader-badge" class="reader-badge">קמץ • פתח • שווא</span>
-          <h3 id="reader-story-title">עַלְמָא בַּיָּם</h3>
+          <h3 id="reader-story-title">סִפּוּר</h3>
         </div>
         <div class="reader-controls">
           <button type="button" id="reader-mark-hard-toggle" class="reader-tool-btn mark-hard-btn" title="לחיצה על מילה תסמן אותה כמילה קשה לתרגול">✎ סימון מילים קשות</button>
@@ -882,7 +883,7 @@
         <div class="form-row">
           <label class="field">
             <span>שם הסיפור (מנוקד)</span>
-            <input type="text" id="new-story-title" placeholder="למשל: עַלְמָא בַּגַּן" required />
+            <input type="text" id="new-story-title" placeholder="למשל: חָתוּל בַּגַּן" required />
           </label>
           <label class="field field-small">
             <span>סמל / אימוג׳י</span>

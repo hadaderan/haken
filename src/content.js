@@ -1,8 +1,14 @@
-// The learning content, read once from window.APP_CONTENT, which the classic script content/lessons.js
-// (private) or content.example/lessons.js (public sample) sets before the modules run.
-// Contract: docs/architecture.md §6.1 and tests/contracts/content.test.js.
+// The learning content: content/index.js (private) or content.example/index.js (public sample), each a
+// folder of small modules (stories/, games/, english/) listed by its index.js.
+// Contract: tests/contracts/content.test.js.
+import { loadSiteFile } from "./load-site-files.js";
 
-export const APP_CONTENT = window.APP_CONTENT || {};
+const loaded = await loadSiteFile("index.js");
+
+// Set when content/index.js exists but has an error: the app says so instead of hiding the stories
+export const CONTENT_ERROR = loaded.error;
+
+export const APP_CONTENT = loaded.value && typeof loaded.value === "object" ? loaded.value : {};
 
 export const DEFAULT_STORIES = Array.isArray(APP_CONTENT.DEFAULT_STORIES) ? APP_CONTENT.DEFAULT_STORIES : [];
 

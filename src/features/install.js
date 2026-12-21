@@ -101,7 +101,7 @@ export function createInstall() {
   });
 
   document.getElementById("share-link-btn").addEventListener("click", async () => {
-    await shareLink({ title: document.title, text: "האלבום והמבצעים של הילדים", url: SITE_URL });
+    await shareLink({ title: document.title, text: "הקן: המבצעים והמדבקות של הילדים", url: SITE_URL });
   });
 
   document.getElementById("download-qr-btn").addEventListener("click", () => {
@@ -111,7 +111,7 @@ export function createInstall() {
     clone.setAttribute("xmlns", "http://www.w3.org/2000/svg");
     clone.setAttribute("width", "1024");
     clone.setAttribute("height", "1024");
-    downloadBlob("qr-family-missions.svg", new Blob([clone.outerHTML], { type: "image/svg+xml" }));
+    downloadBlob("qr-haken.svg", new Blob([clone.outerHTML], { type: "image/svg+xml" }));
   });
 
   refreshInstallUi();

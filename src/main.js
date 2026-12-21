@@ -1,7 +1,7 @@
 // The app's entry point (index.html loads it as a module): creates the store and the cloud sync,
 // wires the features in src/features/ together, and boots. No feature logic lives here.
 import { APP_CONFIG } from "./config.js";
-import { CONTENT } from "./content.js";
+import { CONTENT, CONTENT_ERROR } from "./content.js";
 import { localIsoDate } from "./domain/dates.js";
 import { normalizeFamily, schemaVersionOf } from "./domain/family.js";
 import { DATA_SCHEMA_VERSION } from "./domain/limits.js";
@@ -19,6 +19,7 @@ import { createRewards } from "./features/rewards.js";
 import { createSettings } from "./features/settings.js";
 import { createShell } from "./features/shell.js";
 import { createStories } from "./features/stories.js";
+import { createToday } from "./features/today.js";
 import { createWords } from "./features/words.js";
 import { createStore } from "./state/store.js";
 import { loadUiSelection, PREFERRED_FAMILY_KEY, removeKey, saveUiSelection } from "./storage/device.js";
@@ -93,6 +94,9 @@ const { getMetrics, renderAll, renderSyncStatus } = createShell({
   get renderStoriesTab() {
     return renderStoriesTab;
   },
+  get renderToday() {
+    return renderToday;
+  },
   get sync() {
     return sync;
   },
@@ -111,6 +115,13 @@ const { openBookModal, renderBooksGrid, renderDailyPacingBanner, renderStats } =
   getTodayLocalIso,
   here,
   run,
+});
+
+const { renderToday } = createToday({
+  getActiveChild,
+  getActiveMission,
+  getTodayLocalIso,
+  setLocalActiveMission,
 });
 
 const { renderFeedbackFeed } = createFeedback({
@@ -431,3 +442,5 @@ if (APP_CONFIG.exposeDataModel === true) {
 readInviteFromUrl();
 document.getElementById("auth-invite-note").hidden = !getPendingJoin();
 initFirebaseApp();
+// content/ exists but did not load: say so (the stories and lessons would otherwise just be missing)
+if (CONTENT_ERROR) showToast("יש שגיאה בקבצי התוכן (content/) — הסיפורים והשיעורים לא נטענו");

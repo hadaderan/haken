@@ -3244,6 +3244,19 @@ body[data-mission="custom"] .hero-header::after { content: "⭐"; }
     4px 5px 0 var(--accent);
 }
 
+/* The app's name is short: a bigger title, with what it is for right under it */
+.auth-card h1 {
+  font-size: 3rem;
+  margin-bottom: 4px;
+}
+
+.auth-tagline {
+  margin: 0 0 16px;
+  color: var(--ink);
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
 .auth-desc {
   margin: 0 0 24px;
   color: var(--ink-soft);
@@ -4543,3 +4556,253 @@ body[data-mission="custom"] .hero-header::after { content: "⭐"; }
   font-weight: 700;
 }
 .site-qr-slot { display: block; line-height: 0; }
+
+/* =====================================================================
+   MY DAY — today's achievements of the chosen child, all missions
+   ===================================================================== */
+.today-panel {
+  background:
+    var(--halftone) 0 0 / 12px 12px,
+    linear-gradient(120deg, var(--sun-soft) 0%, #fff 50%, var(--sky-soft) 100%);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--pop);
+  padding: 16px 18px 18px;
+  margin-bottom: 18px;
+}
+
+.today-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.today-title {
+  margin: 0;
+  font-size: 1.45rem;
+  line-height: 1.2;
+}
+
+.today-date {
+  margin: 2px 0 0;
+  color: var(--ink-soft);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.today-score {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 6px 12px;
+  box-shadow: 0 3px 0 var(--ink);
+  transform: rotate(-3deg);
+}
+
+.today-score-num {
+  font-size: 1.4rem;
+  font-weight: 900;
+  direction: ltr;
+  line-height: 1.1;
+}
+
+.today-score-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.today-headline {
+  margin: 10px 0 8px;
+  font-weight: 800;
+  font-size: 1.02rem;
+}
+
+.today-track {
+  margin-bottom: 14px;
+}
+
+.today-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+
+.today-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: start;
+  font: inherit;
+  color: var(--ink);
+  background: #fff;
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  padding: 10px 12px;
+  box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.today-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.today-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.today-card.is-active {
+  outline: 3px dashed var(--accent);
+  outline-offset: 3px;
+}
+
+.today-card.is-done,
+.today-card.is-complete {
+  background: linear-gradient(135deg, var(--mint-soft), #fff 70%);
+}
+
+.today-card.is-started {
+  background: linear-gradient(135deg, var(--sun-soft), #fff 70%);
+}
+
+.today-card-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.today-card-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.today-card-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.today-slots {
+  display: flex;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+
+.today-slot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px dashed var(--ink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  background: #fff;
+}
+
+.today-slot.is-on {
+  border: 2px solid var(--ink);
+  background: var(--sun);
+}
+
+.today-slot-more {
+  font-weight: 800;
+  font-size: 0.8rem;
+  align-self: center;
+}
+
+.today-card-status {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.92rem;
+}
+
+.today-card-status span {
+  color: var(--ink-soft);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.today-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.today-extras span {
+  font-size: 0.76rem;
+  font-weight: 700;
+  background: var(--sky-soft);
+  border: 1.5px solid var(--ink);
+  border-radius: 999px;
+  padding: 1px 8px;
+}
+
+@media (max-width: 640px) {
+  .today-panel {
+    padding: 12px 12px 14px;
+  }
+  .today-title {
+    font-size: 1.2rem;
+  }
+  .today-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+  /* Compact on the phone: one line per mission, so the album stays close below */
+  .today-card {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+    gap: 4px 8px;
+  }
+  .today-card {
+    flex-wrap: nowrap;
+  }
+  .today-card-top {
+    display: contents;
+  }
+  .today-card-title {
+    flex: 0 1 auto;
+    max-width: 42%;
+  }
+  .today-card-status span,
+  .today-extras {
+    display: none;
+  }
+  .today-card-status {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 0.8rem;
+    order: 3;
+  }
+  .today-card-status strong {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .today-slots {
+    order: 4;
+  }
+  .today-slot {
+    width: 22px;
+    height: 22px;
+  }
+  .today-headline {
+    margin: 6px 0;
+    font-size: 0.95rem;
+  }
+}

@@ -58,7 +58,7 @@ export function createSharing(app) {
       </div>
     `);
     document.getElementById("share-invite-btn").addEventListener("click", async () => {
-      const text = "הצטרפו למשפחה שלנו באלבום המדבקות והמבצעים של הילדים:";
+      const text = "הצטרפו למשפחה שלנו ב״הקן״, המבצעים והמדבקות של הילדים:";
       if (typeof navigator.share === "function") {
         await shareLink({ title: "הזמנה למשפחה", text, url: link });
       } else {
@@ -214,7 +214,7 @@ export function createSharing(app) {
   document.getElementById("export-json-btn").addEventListener("click", () => {
     // The live invite code is not part of a backup file
     const { invite, ...backup } = app.family;
-    downloadJsonFile(`family-missions-backup-${getTodayLocalIso()}.json`, { ...backup, exportedAt: new Date().toISOString() });
+    downloadJsonFile(`haken-backup-${getTodayLocalIso()}.json`, { ...backup, exportedAt: new Date().toISOString() });
   });
 
   document.getElementById("import-json-input").addEventListener("change", (e) => {
